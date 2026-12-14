@@ -72,6 +72,9 @@ module "vcn" {
   single_nat_gateway     = true
   create_service_gateway = true
 
+  # Explicit NAT Gateway name (the generated default is "<name>-nat")
+  nat_gateway_names = ["${local.name}-egress"]
+
   # Per-subnet route tables: one dedicated route table per public subnet and per intra subnet
   create_multiple_public_route_tables = true
   create_multiple_intra_route_tables  = true

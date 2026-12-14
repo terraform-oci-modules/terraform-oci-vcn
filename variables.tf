@@ -378,6 +378,12 @@ variable "igw_tags" {
   default     = {}
 }
 
+variable "create_public_internet_gateway_route" {
+  description = "Controls if the default routes (0.0.0.0/0, and ::/0 when enable_ipv6 = true) to the Internet Gateway are added to the public route table(s). Set to false to manage the default route yourself, e.g. through internet_gateway_route_rules or a firewall appliance"
+  type        = bool
+  default     = true
+}
+
 variable "internet_gateway_route_rules" {
   description = "Additional route rules to add to the Internet Gateway route table. Use symbolic network_entity_id values: 'drg', 'internet_gateway', 'lpg@<key>'"
   type        = list(map(string))
@@ -406,6 +412,18 @@ variable "one_nat_gateway_per_ad" {
   default     = false
 }
 
+
+variable "nat_gateway_names" {
+  description = "Explicit display names (and Name tags) for the NAT Gateways, by index. If empty, or shorter than the number of NAT Gateways, the remaining names are generated"
+  type        = list(string)
+  default     = []
+}
+
+variable "nat_eip_names" {
+  description = "Explicit display name (and Name tag) for the reserved NAT public IP created when nat_gateway_public_ip_id = \"RESERVED\". Only the first element is used, since only the first NAT Gateway gets a reserved IP. If empty, the name is generated"
+  type        = list(string)
+  default     = []
+}
 
 variable "nat_gateway_tags" {
   description = "Additional freeform tags for the NAT Gateways"
