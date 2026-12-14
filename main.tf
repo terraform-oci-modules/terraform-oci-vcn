@@ -482,16 +482,19 @@ resource "oci_core_route_table" "ig" {
   display_name   = local.num_public_route_tables > 1 ? "${var.name}-${var.public_subnet_suffix}-rt-${count.index + 1}" : "${var.name}-igw-rt"
 
   # Default route → Internet Gateway
-  route_rules {
-    destination       = local.anywhere
-    destination_type  = "CIDR_BLOCK"
-    network_entity_id = oci_core_internet_gateway.this[0].id
-    description       = "Auto-generated: Internet Gateway as default gateway"
+  dynamic "route_rules" {
+    for_each = var.create_public_internet_gateway_route ? [1] : []
+    content {
+      destination       = local.anywhere
+      destination_type  = "CIDR_BLOCK"
+      network_entity_id = oci_core_internet_gateway.this[0].id
+      description       = "Auto-generated: Internet Gateway as default gateway"
+    }
   }
 
   # IPv6 default route → Internet Gateway (when IPv6 is enabled)
   dynamic "route_rules" {
-    for_each = var.enable_ipv6 ? [1] : []
+    for_each = var.create_public_internet_gateway_route && var.enable_ipv6 ? [1] : []
     content {
       destination       = "::/0"
       destination_type  = "CIDR_BLOCK"
@@ -575,9 +578,9 @@ resource "oci_core_public_ip" "nat" {
 
   compartment_id = var.compartment_id
   lifetime       = "RESERVED"
-  display_name   = "${var.name}-nat-ip"
+  display_name   = try(var.nat_eip_names[0], "${var.name}-nat-ip")
 
-  freeform_tags = merge({ "Name" = "${var.name}-nat-ip" }, var.tags, var.nat_gateway_tags)
+  freeform_tags = merge({ "Name" = try(var.nat_eip_names[0], "${var.name}-nat-ip") }, var.tags, var.nat_gateway_tags)
   defined_tags  = var.defined_tags
 
   lifecycle {
@@ -595,6 +598,12 @@ locals {
     : var.nat_gateway_public_ip_id == "RESERVED" ? oci_core_public_ip.nat[0].id
     : var.nat_gateway_public_ip_id
   )
+
+  # Per-index NAT Gateway names: explicit nat_gateway_names entry, else generated
+  nat_gateway_names = [
+    for i in range(local.nat_gateway_count) :
+    try(var.nat_gateway_names[i], local.nat_gateway_count == 1 ? "${var.name}-nat" : "${var.name}-nat-${i + 1}")
+  ]
 }
 
 resource "oci_core_nat_gateway" "this" {
@@ -603,12 +612,12 @@ resource "oci_core_nat_gateway" "this" {
 
   compartment_id = var.compartment_id
   vcn_id         = oci_core_vcn.this[0].id
-  display_name   = local.nat_gateway_count == 1 ? "${var.name}-nat" : "${var.name}-nat-${count.index + 1}"
+  display_name   = local.nat_gateway_names[count.index]
   # Reserved/existing public IP only applied to the first NAT gateway
   public_ip_id = count.index == 0 ? local.nat_public_ip_id : null
 
   freeform_tags = merge(
-    { "Name" = local.nat_gateway_count == 1 ? "${var.name}-nat" : "${var.name}-nat-${count.index + 1}" },
+    { "Name" = local.nat_gateway_names[count.index] },
     var.tags,
     var.nat_gateway_tags,
   )

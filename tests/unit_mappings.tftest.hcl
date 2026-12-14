@@ -23,6 +23,13 @@ mock_provider "oci" {
       services = [{ id = "ocid1.service.oc1..aaaaaaaaunit", cidr_block = "all-iad-services-in-oracle-services-network" }]
     }
   }
+
+  # Only read when enable_ipv6 = true (the public Internet Gateway route runs).
+  mock_resource "oci_core_vcn" {
+    defaults = {
+      ipv6cidr_blocks = ["2001:db8:0:ab00::/56"]
+    }
+  }
 }
 
 variables {
@@ -281,5 +288,126 @@ run "database_route_table_keeps_nat_route_by_default" {
   assert {
     condition     = length([for r in oci_core_route_table.database[0].route_rules : r if r.destination == "0.0.0.0/0"]) == 1
     error_message = "without the IGW route, the database route table must keep its NAT default route"
+  }
+}
+
+# --- Public route table: default Internet Gateway routes toggle ------------------
+
+run "public_internet_gateway_routes_created_by_default" {
+  # The VCN's IPv6 /56 is only known after apply, so this runs apply against the mock.
+  command = apply
+
+  variables {
+    enable_ipv6    = true
+    public_subnets = ["10.0.1.0/24"]
+  }
+
+  assert {
+    condition     = length([for r in oci_core_route_table.ig[0].route_rules : r if contains(["0.0.0.0/0", "::/0"], r.destination)]) == 2
+    error_message = "by default the public route table must hold both the IPv4 and IPv6 default routes to the Internet Gateway"
+  }
+}
+
+run "public_internet_gateway_routes_can_be_disabled" {
+  # The VCN's IPv6 /56 is only known after apply, so this runs apply against the mock.
+  command = apply
+
+  variables {
+    enable_ipv6                          = true
+    public_subnets                       = ["10.0.1.0/24"]
+    create_public_internet_gateway_route = false
+    internet_gateway_route_rules = [
+      { destination = "192.168.0.0/16", destination_type = "CIDR_BLOCK", network_entity_id = "internet_gateway" },
+    ]
+  }
+
+  assert {
+    condition     = length(oci_core_route_table.ig) == 1
+    error_message = "create_public_internet_gateway_route = false must keep the public route table itself"
+  }
+
+  assert {
+    condition     = length([for r in oci_core_route_table.ig[0].route_rules : r if contains(["0.0.0.0/0", "::/0"], r.destination)]) == 0
+    error_message = "create_public_internet_gateway_route = false must drop both default routes from the public route table"
+  }
+
+  assert {
+    condition     = length([for r in oci_core_route_table.ig[0].route_rules : r if r.destination == "192.168.0.0/16"]) == 1
+    error_message = "create_public_internet_gateway_route = false must keep user-supplied internet_gateway_route_rules"
+  }
+}
+
+# --- NAT Gateway and reserved NAT IP names ---------------------------------------
+
+run "nat_gateway_names_override_by_index_with_generated_fallback" {
+  command = plan
+
+  variables {
+    enable_nat_gateway = true
+    private_subnets    = ["10.0.11.0/24", "10.0.12.0/24", "10.0.13.0/24"]
+    nat_gateway_names  = ["egress-a", "egress-b"]
+  }
+
+  assert {
+    condition     = oci_core_nat_gateway.this[0].display_name == "egress-a" && oci_core_nat_gateway.this[1].display_name == "egress-b"
+    error_message = "nat_gateway_names entries must set the display_name of the NAT gateway at the same index"
+  }
+
+  assert {
+    condition     = oci_core_nat_gateway.this[2].display_name == "test-nat-3"
+    error_message = "a NAT gateway past the end of nat_gateway_names must fall back to the generated name"
+  }
+
+  assert {
+    condition     = oci_core_nat_gateway.this[0].freeform_tags["Name"] == "egress-a"
+    error_message = "the Name freeform tag must follow the nat_gateway_names override"
+  }
+}
+
+run "nat_gateway_names_default_single_gateway" {
+  command = plan
+
+  variables {
+    enable_nat_gateway = true
+    single_nat_gateway = true
+    private_subnets    = ["10.0.11.0/24"]
+  }
+
+  assert {
+    condition     = oci_core_nat_gateway.this[0].display_name == "test-nat"
+    error_message = "with nat_gateway_names empty, a single NAT gateway keeps the generated name <name>-nat"
+  }
+}
+
+run "nat_eip_names_override_reserved_ip_name" {
+  command = plan
+
+  variables {
+    enable_nat_gateway       = true
+    single_nat_gateway       = true
+    private_subnets          = ["10.0.11.0/24"]
+    nat_gateway_public_ip_id = "RESERVED"
+    nat_eip_names            = ["egress-ip"]
+  }
+
+  assert {
+    condition     = oci_core_public_ip.nat[0].display_name == "egress-ip" && oci_core_public_ip.nat[0].freeform_tags["Name"] == "egress-ip"
+    error_message = "nat_eip_names[0] must name the reserved NAT public IP (display_name and Name tag)"
+  }
+}
+
+run "nat_eip_names_default" {
+  command = plan
+
+  variables {
+    enable_nat_gateway       = true
+    single_nat_gateway       = true
+    private_subnets          = ["10.0.11.0/24"]
+    nat_gateway_public_ip_id = "RESERVED"
+  }
+
+  assert {
+    condition     = oci_core_public_ip.nat[0].display_name == "test-nat-ip"
+    error_message = "with nat_eip_names empty, the reserved NAT public IP keeps the generated name <name>-nat-ip"
   }
 }

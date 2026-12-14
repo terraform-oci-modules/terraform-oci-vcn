@@ -93,6 +93,7 @@ Per-tier interface, identical across all four OCI tiers:
 | Multiple public route tables        | `create_multiple_public_route_tables`        | `create_multiple_public_route_tables`                     | mapped            |
 | Private route table(s)              | auto-created                                 | `oci_core_route_table.nat`                                | mapped            |
 | Database route table                | `create_database_subnet_route_table`         | `create_database_subnet_route_table`                      | mapped            |
+| Public default route to IGW         | `create_public_internet_gateway_route`       | `create_public_internet_gateway_route`                    | mapped            |
 | Database to IGW route               | `create_database_internet_gateway_route`     | `create_database_internet_gateway_route`                  | mapped            |
 | Database to NAT route               | `create_database_nat_gateway_route` (opt-in) | always included when the DB route table is created        | mapped (see note) |
 | Intra (isolated) route table        | auto-created                                 | `oci_core_route_table.intra`                              | mapped            |
@@ -119,6 +120,8 @@ Per-tier interface, identical across all four OCI tiers:
 | One NAT per AZ/AD       | `one_nat_gateway_per_az`                  | `one_nat_gateway_per_ad`                         | mapped   |
 | Custom destination CIDR | `nat_gateway_destination_cidr_block`      | `nat_gateway_destination_cidr_block`             | mapped   |
 | NAT GW tags             | `nat_gateway_tags`                        | `nat_gateway_tags`                               | mapped   |
+| NAT GW names            | `nat_gateway_names`                       | `nat_gateway_names`                              | mapped   |
+| NAT EIP names           | `nat_eip_names`                           | `nat_eip_names` (first element only)             | partial  |
 | Reuse / reserve NAT IPs | `reuse_nat_ips`, `external_nat_ip_ids`    | `nat_gateway_public_ip_id`                       | partial  |
 | Service Gateway         | closest analog is a VPC gateway endpoint  | `create_service_gateway`, `service_gateway_tags` | OCI-only |
 | Attach existing DRG     | none                                      | `attached_drg_id`                                | OCI-only |
@@ -132,6 +135,8 @@ Per-tier interface, identical across all four OCI tiers:
 > allowlist), and an OCID attaches an existing reserved public IP. There is no
 > list form: OCI allows one NAT gateway per VCN by default, so the extra gateways
 > from `one_nat_gateway_per_ad` (or one per subnet) need a limit increase first.
+> For the same reason `nat_eip_names` only uses its first element: it names the
+> single reserved public IP that `"RESERVED"` creates.
 
 > **Service Gateway**: provides private access to Oracle-managed services (Object
 > Storage, DBaaS APIs) without traversing the public internet. Broader than an S3
