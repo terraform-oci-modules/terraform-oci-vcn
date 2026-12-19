@@ -2,7 +2,7 @@
 
 Terraform module which creates VCN resources on Oracle Cloud Infrastructure (OCI).
 
-Designed to be familiar to users of the [terraform-aws-modules/vpc/aws](https://github.com/terraform-aws-modules/terraform-aws-vpc) module: the same subnet-tier interface and file structure, with OCI resource names where the two clouds differ. See [docs/feature_parity.md](docs/feature_parity.md) for the full mapping.
+Available on the [Terraform Registry](https://registry.terraform.io/modules/terraform-oci-modules/vcn/oci) and the [OpenTofu Registry](https://search.opentofu.org/module/terraform-oci-modules/vcn/oci). The same `source` works with `terraform init` and `tofu init`.
 
 ## Usage
 
@@ -124,7 +124,9 @@ OCI supports two tag types, both mapped:
 
 Each example ships with a [`terraform test`](https://developer.hashicorp.com/terraform/language/tests) file that applies real OCI resources, asserts key outputs, then destroys on completion. See [docs/testing.md](docs/testing.md) for prerequisites, OCI auth setup, and how to run the tests.
 
-## AWS to OCI feature parity
+## Coming from AWS
+
+Designed to be familiar to users of the [terraform-aws-modules/vpc/aws](https://github.com/terraform-aws-modules/terraform-aws-vpc) module: the same subnet-tier interface and file structure, with OCI resource names where the two clouds differ.
 
 See [docs/feature_parity.md](docs/feature_parity.md) for the full comparison against
 `terraform-aws-modules/vpc/aws`: feature, variable and output mapping, what is not applicable to
@@ -132,7 +134,7 @@ OCI, what is out of scope, and what is not yet implemented.
 
 ## Related Projects
 
-### Official Oracle module
+### Other OCI modules
 
 Oracle maintains an official Terraform module for OCI VCN:
 [oracle-terraform-modules/terraform-oci-vcn](https://github.com/oracle-terraform-modules/terraform-oci-vcn)
