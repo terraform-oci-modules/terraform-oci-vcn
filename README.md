@@ -4,6 +4,8 @@ Terraform module which creates VCN resources on Oracle Cloud Infrastructure (OCI
 
 Designed to be familiar to users of the [terraform-aws-modules/vpc/aws](https://github.com/terraform-aws-modules/terraform-aws-vpc) module: the same subnet-tier interface and file structure, with OCI resource names where the two clouds differ. See [docs/feature_parity.md](docs/feature_parity.md) for the full mapping.
 
+Available on the [Terraform Registry](https://registry.terraform.io/modules/terraform-oci-modules/vcn/oci) and the [OpenTofu Registry](https://search.opentofu.org/module/terraform-oci-modules/vcn/oci). The same `source` works with `terraform init` and `tofu init`.
+
 ## Usage
 
 ```hcl
