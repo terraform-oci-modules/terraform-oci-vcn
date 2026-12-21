@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0](https://github.com/terraform-oci-modules/terraform-oci-vcn/compare/v0.8.1...v0.9.0) (2026-12-21)
+
+### Features
+
+* Add NAT gateway names and a toggle for the public default route ([#7](https://github.com/terraform-oci-modules/terraform-oci-vcn/issues/7)) ([64942f1](https://github.com/terraform-oci-modules/terraform-oci-vcn/commit/64942f11bf9156e8a341449774c4b736a886fd49))
+
 ## [0.8.1](https://github.com/terraform-oci-modules/terraform-oci-vcn/compare/v0.8.0...v0.8.1) (2026-11-12)
 
 ### Bug Fixes
