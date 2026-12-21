@@ -11,9 +11,9 @@ mock_provider "oci" {
   mock_data "oci_identity_availability_domains" {
     defaults = {
       availability_domains = [
-        { name = "AD-1" },
-        { name = "AD-2" },
-        { name = "AD-3" },
+        { name = "AD-1", id = "ocid1.availabilitydomain.mock.AD-1", compartment_id = "ocid1.tenancy.mock" },
+        { name = "AD-2", id = "ocid1.availabilitydomain.mock.AD-2", compartment_id = "ocid1.tenancy.mock" },
+        { name = "AD-3", id = "ocid1.availabilitydomain.mock.AD-3", compartment_id = "ocid1.tenancy.mock" },
       ]
     }
   }

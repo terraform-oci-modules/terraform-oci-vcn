@@ -11,9 +11,9 @@ mock_provider "oci" {
   mock_data "oci_identity_availability_domains" {
     defaults = {
       availability_domains = [
-        { name = "AD-1" },
-        { name = "AD-2" },
-        { name = "AD-3" },
+        { name = "AD-1", id = "ocid1.availabilitydomain.mock.AD-1", compartment_id = "ocid1.tenancy.mock" },
+        { name = "AD-2", id = "ocid1.availabilitydomain.mock.AD-2", compartment_id = "ocid1.tenancy.mock" },
+        { name = "AD-3", id = "ocid1.availabilitydomain.mock.AD-3", compartment_id = "ocid1.tenancy.mock" },
       ]
     }
   }
@@ -247,7 +247,8 @@ run "one_nat_per_ad_without_ads_routes_each_subnet_to_its_own_nat" {
     error_message = "with no ADs, one_nat_gateway_per_ad falls back to one NAT gateway per private subnet"
   }
   assert {
-    condition     = length(distinct(oci_core_subnet.private[*].route_table_id)) == 3
+    # Mapping, not route_table_id: OpenTofu mocks give every instance of a resource the same id.
+    condition     = [for s in local.private_subnet_objects : s.nat_rt_index] == [0, 1, 2]
     error_message = "each private subnet must route through its own NAT route table, not all through the first"
   }
 }
