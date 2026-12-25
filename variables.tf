@@ -471,6 +471,19 @@ variable "create_service_gateway" {
   default     = false
 }
 
+variable "create_private_service_gateway_route" {
+  description = <<-EOT
+    Controls if private subnets get a route table with the Service Gateway route when
+    there is no NAT Gateway. Database subnets without their own route table use it too.
+    Requires create_service_gateway = true. Has no effect when enable_nat_gateway =
+    true: the NAT route tables always include that route.
+    On an existing VCN, this moves those subnets off the VCN default route table, so
+    any rules you added there stop applying to them.
+  EOT
+  type        = bool
+  default     = false
+}
+
 variable "service_gateway_tags" {
   description = "Additional freeform tags for the Service Gateway"
   type        = map(string)
