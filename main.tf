@@ -221,7 +221,7 @@ resource "oci_core_subnet" "private" {
   route_table_id = (
     var.enable_nat_gateway
     ? oci_core_route_table.nat[local.private_subnet_objects[count.index].nat_rt_index].id
-    : oci_core_vcn.this[0].default_route_table_id
+    : local.private_route_table_id_without_nat
   )
   security_list_ids = local.create_private_security_list ? [oci_core_security_list.private[0].id] : [oci_core_vcn.this[0].default_security_list_id]
 
@@ -237,6 +237,10 @@ resource "oci_core_subnet" "private" {
     precondition {
       condition     = length(var.private_subnet_ipv6_prefixes) == 0 || length(var.private_subnet_ipv6_prefixes) == length(var.private_subnets)
       error_message = "private_subnet_ipv6_prefixes must have one entry per private subnet (${length(var.private_subnets)}), or be empty."
+    }
+    precondition {
+      condition     = !var.create_private_service_gateway_route || var.create_service_gateway
+      error_message = "create_private_service_gateway_route requires create_service_gateway = true."
     }
     ignore_changes = [defined_tags, freeform_tags]
   }
@@ -297,7 +301,7 @@ resource "oci_core_subnet" "database" {
     : (
       var.enable_nat_gateway
       ? oci_core_route_table.nat[local.database_subnet_objects[count.index].nat_rt_index].id
-      : oci_core_vcn.this[0].default_route_table_id
+      : local.private_route_table_id_without_nat
     )
   )
   security_list_ids = local.create_database_security_list ? [oci_core_security_list.database[0].id] : [oci_core_vcn.this[0].default_security_list_id]
@@ -723,6 +727,38 @@ resource "oci_core_route_table" "nat" {
     # Removing this table moves subnets back to the VCN default route table.
     # create_before_destroy makes Terraform update those subnets before
     # deleting the table; by default it deletes first and OCI rejects that (409).
+    create_before_destroy = true
+    ignore_changes        = [defined_tags, freeform_tags]
+  }
+}
+
+# Private route table for a VCN with a service gateway and no NAT gateway (opt-in).
+# With NAT, the tables above already hold the service gateway route.
+locals {
+  create_private_route_table = local.create_vcn && var.create_private_service_gateway_route && var.create_service_gateway && !var.enable_nat_gateway
+
+  private_route_table_id_without_nat = one(concat(oci_core_route_table.private[*].id, local.create_private_route_table ? [] : oci_core_vcn.this[*].default_route_table_id))
+}
+
+resource "oci_core_route_table" "private" {
+  count = local.create_private_route_table ? 1 : 0
+
+  compartment_id = var.compartment_id
+  vcn_id         = oci_core_vcn.this[0].id
+  display_name   = "${var.name}-${var.private_subnet_suffix}-rt"
+
+  route_rules {
+    destination       = lookup(data.oci_core_services.all_oci_services[0].services[0], "cidr_block")
+    destination_type  = "SERVICE_CIDR_BLOCK"
+    network_entity_id = oci_core_service_gateway.this[0].id
+    description       = "Auto-generated: All OCI Services via Service Gateway"
+  }
+
+  freeform_tags = merge({ "Name" = "${var.name}-${var.private_subnet_suffix}-rt" }, var.tags, var.private_route_table_tags)
+  defined_tags  = var.defined_tags
+
+  lifecycle {
+    # Same reason as the NAT route tables: move the subnets before deleting it.
     create_before_destroy = true
     ignore_changes        = [defined_tags, freeform_tags]
   }

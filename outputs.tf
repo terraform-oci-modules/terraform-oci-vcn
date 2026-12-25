@@ -111,8 +111,8 @@ output "private_subnets_ipv6_cidr_blocks" {
 }
 
 output "private_route_table_ids" {
-  description = "List of OCIDs of the NAT Gateway route tables (one per NAT GW, used by private subnets)"
-  value       = oci_core_route_table.nat[*].id
+  description = "List of OCIDs of the route tables used by private subnets: one per NAT Gateway, or the Service Gateway route table (create_private_service_gateway_route)"
+  value       = concat(oci_core_route_table.nat[*].id, oci_core_route_table.private[*].id)
 }
 
 output "private_security_list_id" {
@@ -248,9 +248,9 @@ output "nat_gateway_all_attributes" {
 output "private_route_table_all_attributes" {
   # route_rules is deliberately excluded - see the comment on
   # public_route_table_all_attributes above.
-  description = "Attributes of NAT Gateway route tables, excluding route_rules (a deprecated attribute lives inside it - see comment in source)"
+  description = "Attributes of the private route tables, excluding route_rules (a deprecated attribute lives inside it - see comment in source)"
   value = {
-    for k, v in oci_core_route_table.nat : k => {
+    for k, v in concat(oci_core_route_table.nat, oci_core_route_table.private) : k => {
       for ak, av in v : ak => av if ak != "route_rules"
     }
   }

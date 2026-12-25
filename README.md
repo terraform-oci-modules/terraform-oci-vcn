@@ -87,6 +87,8 @@ module "vcn" {
 
 When a Service Gateway is enabled, NAT Gateway route tables automatically include a route to Oracle Services via the SGW.
 
+> **Without a NAT Gateway, private subnets do not use the Service Gateway by default**: they stay on the VCN default route table, and nothing reports it. Set `create_private_service_gateway_route = true` to give them a route table with that route. On an existing VCN, rules you added to the default route table stop applying to those subnets.
+
 ## Tags
 
 OCI supports two tag types, both mapped:
@@ -190,6 +192,7 @@ No modules.
 | [oci_core_route_table.ig](https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/core_route_table) | resource |
 | [oci_core_route_table.intra](https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/core_route_table) | resource |
 | [oci_core_route_table.nat](https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/core_route_table) | resource |
+| [oci_core_route_table.private](https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/core_route_table) | resource |
 | [oci_core_security_list.database](https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/core_security_list) | resource |
 | [oci_core_security_list.intra](https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/core_security_list) | resource |
 | [oci_core_security_list.private](https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/core_security_list) | resource |
@@ -217,6 +220,7 @@ No modules.
 | <a name="input_create_igw"></a> [create\_igw](#input\_create\_igw) | Controls if an Internet Gateway is created for public subnets | `bool` | `true` | no |
 | <a name="input_create_multiple_intra_route_tables"></a> [create\_multiple\_intra\_route\_tables](#input\_create\_multiple\_intra\_route\_tables) | When true, creates a dedicated route table for each intra subnet. When false, all intra subnets share a single route table | `bool` | `false` | no |
 | <a name="input_create_multiple_public_route_tables"></a> [create\_multiple\_public\_route\_tables](#input\_create\_multiple\_public\_route\_tables) | When true, creates a dedicated route table for each public subnet. When false, all public subnets share a single route table | `bool` | `false` | no |
+| <a name="input_create_private_service_gateway_route"></a> [create\_private\_service\_gateway\_route](#input\_create\_private\_service\_gateway\_route) | Controls if private subnets get a route table with the Service Gateway route when<br/>there is no NAT Gateway. Database subnets without their own route table use it too.<br/>Requires create\_service\_gateway = true. Has no effect when enable\_nat\_gateway =<br/>true: the NAT route tables always include that route.<br/>On an existing VCN, this moves those subnets off the VCN default route table, so<br/>any rules you added there stop applying to them. | `bool` | `false` | no |
 | <a name="input_create_public_internet_gateway_route"></a> [create\_public\_internet\_gateway\_route](#input\_create\_public\_internet\_gateway\_route) | Controls if the default routes (0.0.0.0/0, and ::/0 when enable\_ipv6 = true) to the Internet Gateway are added to the public route table(s). Set to false to manage the default route yourself, e.g. through internet\_gateway\_route\_rules or a firewall appliance | `bool` | `true` | no |
 | <a name="input_create_service_gateway"></a> [create\_service\_gateway](#input\_create\_service\_gateway) | Controls if an OCI Service Gateway is created (routes traffic to Oracle Services Network without going to the internet) | `bool` | `false` | no |
 | <a name="input_create_vcn"></a> [create\_vcn](#input\_create\_vcn) | Controls if VCN should be created (it affects almost all resources) | `bool` | `true` | no |
@@ -333,8 +337,8 @@ No modules.
 | <a name="output_nat_ids"></a> [nat\_ids](#output\_nat\_ids) | List of OCIDs of NAT Gateways |
 | <a name="output_nat_public_ips"></a> [nat\_public\_ips](#output\_nat\_public\_ips) | List of public IP addresses of NAT Gateways |
 | <a name="output_nat_reserved_public_ip_id"></a> [nat\_reserved\_public\_ip\_id](#output\_nat\_reserved\_public\_ip\_id) | OCID of the reserved public IP created for the NAT Gateway (null when nat\_gateway\_public\_ip\_id != 'RESERVED') |
-| <a name="output_private_route_table_all_attributes"></a> [private\_route\_table\_all\_attributes](#output\_private\_route\_table\_all\_attributes) | Attributes of NAT Gateway route tables, excluding route\_rules (a deprecated attribute lives inside it - see comment in source) |
-| <a name="output_private_route_table_ids"></a> [private\_route\_table\_ids](#output\_private\_route\_table\_ids) | List of OCIDs of the NAT Gateway route tables (one per NAT GW, used by private subnets) |
+| <a name="output_private_route_table_all_attributes"></a> [private\_route\_table\_all\_attributes](#output\_private\_route\_table\_all\_attributes) | Attributes of the private route tables, excluding route\_rules (a deprecated attribute lives inside it - see comment in source) |
+| <a name="output_private_route_table_ids"></a> [private\_route\_table\_ids](#output\_private\_route\_table\_ids) | List of OCIDs of the route tables used by private subnets: one per NAT Gateway, or the Service Gateway route table (create\_private\_service\_gateway\_route) |
 | <a name="output_private_security_list_id"></a> [private\_security\_list\_id](#output\_private\_security\_list\_id) | The OCID of the dedicated private security list (null if not created) |
 | <a name="output_private_subnet_objects"></a> [private\_subnet\_objects](#output\_private\_subnet\_objects) | A list of all private subnet objects (full attributes) |
 | <a name="output_private_subnets"></a> [private\_subnets](#output\_private\_subnets) | List of OCIDs of private subnets |
