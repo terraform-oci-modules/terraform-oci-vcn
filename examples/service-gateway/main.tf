@@ -58,9 +58,18 @@ module "vcn" {
   create_database_subnet_route_table = true
 
   # No internet access - Oracle Services via SGW only
-  create_igw             = false
-  enable_nat_gateway     = false
-  create_service_gateway = true
+  create_igw                           = false
+  enable_nat_gateway                   = false
+  create_service_gateway               = true
+  create_private_service_gateway_route = true
+
+  # The VCN default security list allows no outbound traffic. These lists allow all
+  # of it, but the only route out is the SGW. Inbound stays closed: add the rules
+  # your workload needs.
+  private_dedicated_security_list  = true
+  private_inbound_security_rules   = []
+  database_dedicated_security_list = true
+  database_inbound_security_rules  = []
 
   # Optional: add extra freeform tags to the Service Gateway resource
   service_gateway_tags = {

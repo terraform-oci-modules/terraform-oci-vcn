@@ -11,6 +11,7 @@ module "wrapper" {
   create_igw                             = try(each.value.create_igw, var.defaults.create_igw, true)
   create_multiple_intra_route_tables     = try(each.value.create_multiple_intra_route_tables, var.defaults.create_multiple_intra_route_tables, false)
   create_multiple_public_route_tables    = try(each.value.create_multiple_public_route_tables, var.defaults.create_multiple_public_route_tables, false)
+  create_private_service_gateway_route   = try(each.value.create_private_service_gateway_route, var.defaults.create_private_service_gateway_route, false)
   create_public_internet_gateway_route   = try(each.value.create_public_internet_gateway_route, var.defaults.create_public_internet_gateway_route, true)
   create_service_gateway                 = try(each.value.create_service_gateway, var.defaults.create_service_gateway, false)
   create_vcn                             = try(each.value.create_vcn, var.defaults.create_vcn, true)

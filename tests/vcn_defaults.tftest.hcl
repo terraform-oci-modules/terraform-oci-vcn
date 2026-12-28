@@ -23,7 +23,7 @@ mock_provider "oci" {
 
   mock_data "oci_core_services" {
     defaults = {
-      services = [{ id = "ocid1.service.oc1..aaaaaaaaunit", cidr_block = "all-iad-services-in-oracle-services-network" }]
+      services = [{ id = "ocid1.service.oc1..aaaaaaaaunit", name = "All IAD Services In Oracle Services Network", description = "mock", cidr_block = "all-iad-services-in-oracle-services-network" }]
     }
   }
 
@@ -154,4 +154,65 @@ run "dedicated_security_lists_off_move_subnets_to_default" {
     condition     = alltrue([for s in concat(oci_core_subnet.public, oci_core_subnet.private, oci_core_subnet.database, oci_core_subnet.intra) : s.security_list_ids == toset(["ocid1.securitylist.oc1..aaaaaaaadefault"])])
     error_message = "without a dedicated security list, every subnet must point at the VCN default security list, not null"
   }
+}
+
+run "service_gateway_without_nat_keeps_default_route_table" {
+  command = apply
+
+  variables {
+    create_service_gateway = true
+  }
+
+  assert {
+    condition     = oci_core_subnet.private[0].route_table_id == "ocid1.routetable.oc1..aaaaaaaadefault" && length(output.private_route_table_ids) == 0
+    error_message = "the private service gateway route is opt-in: upgrades must not move existing subnets"
+  }
+}
+
+run "private_service_gateway_route_without_nat" {
+  command = apply
+
+  variables {
+    create_service_gateway               = true
+    create_private_service_gateway_route = true
+  }
+
+  assert {
+    condition     = oci_core_subnet.private[0].route_table_id == oci_core_route_table.private[0].id && oci_core_subnet.database[0].route_table_id == oci_core_route_table.private[0].id
+    error_message = "private subnets, and database subnets without their own table, must use the service gateway route table"
+  }
+  assert {
+    condition     = one(oci_core_route_table.private[0].route_rules).network_entity_id == oci_core_service_gateway.this[0].id && one(oci_core_route_table.private[0].route_rules).destination_type == "SERVICE_CIDR_BLOCK"
+    error_message = "its only rule must send OCI services traffic to the service gateway"
+  }
+  assert {
+    condition     = output.private_route_table_ids == [oci_core_route_table.private[0].id]
+    error_message = "private_route_table_ids must include it"
+  }
+}
+
+run "private_service_gateway_route_ignored_with_nat" {
+  command = apply
+
+  variables {
+    enable_nat_gateway                   = true
+    single_nat_gateway                   = true
+    create_service_gateway               = true
+    create_private_service_gateway_route = true
+  }
+
+  assert {
+    condition     = length(oci_core_route_table.private) == 0 && oci_core_subnet.private[0].route_table_id == oci_core_route_table.nat[0].id
+    error_message = "with NAT on, the NAT route table already has the service gateway route"
+  }
+}
+
+run "private_service_gateway_route_requires_service_gateway" {
+  command = plan
+
+  variables {
+    create_private_service_gateway_route = true
+  }
+
+  expect_failures = [oci_core_subnet.private]
 }

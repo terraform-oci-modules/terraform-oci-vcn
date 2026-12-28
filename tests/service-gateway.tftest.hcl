@@ -26,6 +26,10 @@ run "creates_service_gateway_only_vcn" {
     error_message = "Service Gateway must be created"
   }
   assert {
+    condition     = length(output.private_route_table_ids) == 1
+    error_message = "Private subnets must get the Service Gateway route table (create_private_service_gateway_route = true)"
+  }
+  assert {
     condition     = length(output.database_route_table_ids) > 0
     error_message = "Dedicated database route table must be created (create_database_subnet_route_table = true)"
   }

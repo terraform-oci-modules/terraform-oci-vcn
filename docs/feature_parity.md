@@ -124,6 +124,7 @@ Per-tier interface, identical across all four OCI tiers:
 | NAT EIP names           | `nat_eip_names`                           | `nat_eip_names` (first element only)             | partial  |
 | Reuse / reserve NAT IPs | `reuse_nat_ips`, `external_nat_ip_ids`    | `nat_gateway_public_ip_id`                       | partial  |
 | Service Gateway         | closest analog is a VPC gateway endpoint  | `create_service_gateway`, `service_gateway_tags` | OCI-only |
+| Service Gateway route without NAT | none                            | `create_private_service_gateway_route`           | OCI-only |
 | Attach existing DRG     | none                                      | `attached_drg_id`                                | OCI-only |
 | Local Peering Gateways  | none                                      | `local_peering_gateways` (map)                   | OCI-only |
 | Customer Gateway / VPN  | `customer_gateways`, `enable_vpn_gateway` | none                                             | backlog  |

@@ -28,6 +28,11 @@ output "database_subnets_cidr_blocks" {
   value       = module.vcn.database_subnets_cidr_blocks
 }
 
+output "private_route_table_ids" {
+  description = "The OCIDs of the private route tables"
+  value       = module.vcn.private_route_table_ids
+}
+
 output "database_route_table_ids" {
   description = "List of OCIDs of the dedicated database route tables"
   value       = module.vcn.database_route_table_ids
