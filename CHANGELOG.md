@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0](https://github.com/terraform-oci-modules/terraform-oci-vcn/compare/v0.9.0...v0.10.0) (2026-12-28)
+
+### Features
+
+* Add an opt-in service gateway route for private subnets without NAT ([#10](https://github.com/terraform-oci-modules/terraform-oci-vcn/issues/10)) ([8abaa54](https://github.com/terraform-oci-modules/terraform-oci-vcn/commit/8abaa546f783e8358caa56acba399505a4974843))
+
 ## [0.9.0](https://github.com/terraform-oci-modules/terraform-oci-vcn/compare/v0.8.1...v0.9.0) (2026-12-21)
 
 ### Features
