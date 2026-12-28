@@ -84,6 +84,10 @@ resource "oci_core_vcn" "this" {
       condition     = length(local.duplicate_ipv6_indexes) == 0
       error_message = "IPv6 prefix index(es) ${join(", ", local.duplicate_ipv6_indexes)} are used by more than one subnet. Check the <tier>_subnet_ipv6_prefixes inputs: tiers left empty use the default offsets."
     }
+    precondition {
+      condition     = !var.create_private_service_gateway_route || var.create_service_gateway
+      error_message = "create_private_service_gateway_route requires create_service_gateway = true."
+    }
     ignore_changes = [defined_tags, dns_label, freeform_tags]
   }
 }
@@ -237,10 +241,6 @@ resource "oci_core_subnet" "private" {
     precondition {
       condition     = length(var.private_subnet_ipv6_prefixes) == 0 || length(var.private_subnet_ipv6_prefixes) == length(var.private_subnets)
       error_message = "private_subnet_ipv6_prefixes must have one entry per private subnet (${length(var.private_subnets)}), or be empty."
-    }
-    precondition {
-      condition     = !var.create_private_service_gateway_route || var.create_service_gateway
-      error_message = "create_private_service_gateway_route requires create_service_gateway = true."
     }
     ignore_changes = [defined_tags, freeform_tags]
   }
