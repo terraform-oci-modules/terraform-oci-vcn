@@ -88,6 +88,8 @@ module "vcn" {
 When a Service Gateway is enabled, NAT Gateway route tables automatically include a route to Oracle Services via the SGW.
 
 > **Without a NAT Gateway, private subnets do not use the Service Gateway by default**: they stay on the VCN default route table, and nothing reports it. Set `create_private_service_gateway_route = true` to give them a route table with that route. On an existing VCN, rules you added to the default route table stop applying to those subnets.
+>
+> The subnets also need a security list or NSG that allows outbound traffic. The default security list allows none (`lockdown_default_security_list`), so set for example `private_dedicated_security_list = true`. Set `private_inbound_security_rules` with it: by default that list allows all inbound traffic.
 
 ## Tags
 

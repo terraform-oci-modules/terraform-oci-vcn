@@ -13,6 +13,7 @@ This pattern is appropriate for workloads that need to access managed Oracle ser
 - `create_service_gateway = true` - explicit OCI-specific opt-in (no AWS equivalent)
 - `create_igw = false` / `enable_nat_gateway = false` - closed network, Oracle Services only
 - `create_private_service_gateway_route = true` - private subnets get a route table with the SGW route; without it they stay on the empty VCN default route table
+- `private_dedicated_security_list` / `database_dedicated_security_list = true` - allow outbound traffic, which the VCN default security list blocks; the only route out is still the SGW. Inbound stays closed (`*_inbound_security_rules = []`)
 - `create_database_subnet_route_table = true` - the database tier gets its own route table, which automatically picks up the SGW route
 - `service_gateway_tags` - optional extra freeform tags on the SGW resource
 
