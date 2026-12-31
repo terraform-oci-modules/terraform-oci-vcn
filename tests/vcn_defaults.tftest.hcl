@@ -212,7 +212,8 @@ run "private_service_gateway_route_requires_service_gateway" {
 
   variables {
     create_private_service_gateway_route = true
+    private_subnets                      = [] # database subnets use the route too
   }
 
-  expect_failures = [oci_core_subnet.private]
+  expect_failures = [oci_core_vcn.this]
 }
